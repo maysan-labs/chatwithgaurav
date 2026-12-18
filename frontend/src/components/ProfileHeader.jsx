@@ -1,6 +1,8 @@
 import { useState, useRef } from "react";
 import { LogOutIcon, VolumeOffIcon, Volume2Icon } from "lucide-react";
 import { useAuthStore } from "../store/useAuthStore";
+import { fileToImageDataUrl } from "../lib/image";
+import toast from "react-hot-toast";
 import { useChatStore } from "../store/useChatStore";
 import { useEffect } from "react";
 import DarkModeToggle from "./DarkModeToggle";
@@ -18,18 +20,16 @@ function ProfileHeader() {
 
   const fileInputRef = useRef(null);
 
-  const handleImageUpload = (e) => {
+  const handleImageUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-
-    reader.onloadend = async () => {
-      const base64Image = reader.result;
+    try {
+      const base64Image = await fileToImageDataUrl(file, { maxDim: 800 });
       setSelectedImg(base64Image);
       await updateProfile({ profilePic: base64Image });
-    };
+    } catch (err) {
+      toast.error(err.message || "Could not read that image");
+    }
   };
 
   return (

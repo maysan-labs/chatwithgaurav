@@ -45,6 +45,16 @@ app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
 app.use(cookieParser());
 
+// Body-parser failures (an oversized photo, malformed JSON) answer in JSON so the UI can show a
+// real message instead of an HTML error page.
+app.use((err, _req, res, next) => {
+  if (err?.type === "entity.too.large")
+    return res.status(413).json({ message: "That file is too large. Please choose a smaller image." });
+  if (err instanceof SyntaxError && "body" in err)
+    return res.status(400).json({ message: "Invalid request body." });
+  next(err);
+});
+
 // ── Health (used by the container healthcheck and deploy verification) ───────
 // Reads the BUILD_TIME baked into the image and the live Mongo connection state, so a green
 // /api/health proves both a fresh artifact and a working database link.

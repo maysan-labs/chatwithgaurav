@@ -6,7 +6,7 @@ import { verifyFirebaseIdToken }  from "../lib/firebaseVerify.js";
 import User                       from "../models/User.js";
 import bcrypt                     from "bcryptjs";
 import { ENV }                    from "../lib/env.js";
-import cloudinary                 from "../lib/cloudinary.js";
+import { uploadImage, respondIfUploadError } from "../lib/uploadImage.js";
 
 /* ── Helpers ────────────────────────────────────────────────────────────── */
 const PUBLIC_FIELDS = "-password -callHistory";
@@ -129,16 +129,16 @@ export const updateProfile = async (req, res) => {
     if (bio !== undefined)  updates.bio     = bio.trim().slice(0, 200);
 
     if (profilePic) {
-      const upload = await cloudinary.uploader.upload(profilePic, {
+      updates.profilePic = await uploadImage(profilePic, {
         folder: "profile_pics",
         transformation: [{ width: 400, height: 400, crop: "fill", gravity: "face" }],
       });
-      updates.profilePic = upload.secure_url;
     }
 
     const updated = await User.findByIdAndUpdate(userId, updates, { new: true }).select(PUBLIC_FIELDS);
     res.status(200).json(updated);
   } catch (error) {
+    if (respondIfUploadError(error, res)) return;
     console.error("updateProfile:", error);
     res.status(500).json({ message: "Internal server error" });
   }

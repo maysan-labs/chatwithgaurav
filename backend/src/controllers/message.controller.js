@@ -1,4 +1,4 @@
-import cloudinary from "../lib/cloudinary.js";
+import { uploadImage, respondIfUploadError } from "../lib/uploadImage.js";
 import { getReceiverSocketId, io } from "../lib/socket.js";
 import Message from "../models/Message.js";
 import User from "../models/User.js";
@@ -114,9 +114,7 @@ export const sendMessage = async (req, res) => {
 
     let imageUrl;
     if (image) {
-      // upload base64 image to cloudinary
-      const uploadResponse = await cloudinary.uploader.upload(image);
-      imageUrl = uploadResponse.secure_url;
+      imageUrl = await uploadImage(image);
     }
 
     const newMessage = new Message({
@@ -139,6 +137,7 @@ export const sendMessage = async (req, res) => {
     // Return message with "sent" status
     res.status(201).json(newMessage);
   } catch (error) {
+    if (respondIfUploadError(error, res)) return;
     console.log("Error in sendMessage controller: ", error.message);
     res.status(500).json({ error: "Internal server error" });
   }

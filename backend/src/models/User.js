@@ -113,7 +113,6 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-userSchema.index({ email: 1 });
 userSchema.index({ fullName: "text" }); // for search
 
 const User = mongoose.model("User", userSchema);

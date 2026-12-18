@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Hash, Users, Send, Reply, X, Trash2, Edit2, Paperclip, Smile } from "lucide-react";
 import { useGroupStore } from "../store/useGroupStore";
 import { useAuthStore } from "../store/useAuthStore";
+import { fileToImageDataUrl } from "../lib/image";
+import toast from "react-hot-toast";
 import TypingIndicator from "./TypingIndicator";
 import EmojiPicker from "./EmojiPicker";
 
@@ -137,12 +139,16 @@ export default function GroupChatContainer({ onShowInfo }) {
     if (e.key === "Escape") { setReplyingTo(null); setEditingMessage(null); setText(""); }
   };
 
-  const handleFile = (e) => {
+  const handleFile = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onloadend = () => { setImagePreview(reader.result); setImageBase64(reader.result); };
-    reader.readAsDataURL(file);
+    try {
+      const dataUrl = await fileToImageDataUrl(file);
+      setImagePreview(dataUrl);
+      setImageBase64(dataUrl);
+    } catch (err) {
+      toast.error(err.message || "Could not read that image");
+    }
   };
 
   /* group by date */

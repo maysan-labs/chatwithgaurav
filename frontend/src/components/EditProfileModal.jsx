@@ -1,6 +1,8 @@
 import { useState, useRef } from "react";
 import { X, Camera, Loader2, Check, User } from "lucide-react";
 import { useAuthStore } from "../store/useAuthStore";
+import { fileToImageDataUrl } from "../lib/image";
+import toast from "react-hot-toast";
 
 export default function EditProfileModal({ onClose }) {
   const { authUser, updateProfile } = useAuthStore();
@@ -13,27 +15,28 @@ export default function EditProfileModal({ onClose }) {
 
   const fileRef = useRef();
 
-  const handleAvatar = (e) => {
+  const handleAvatar = async (e) => {
     const file = e.target.files[0];
-    if (!file?.type.startsWith("image/")) return;
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setAvatarPrev(reader.result);
-      setAvatarB64(reader.result);
-    };
-    reader.readAsDataURL(file);
+    if (!file) return;
+    try {
+      const dataUrl = await fileToImageDataUrl(file, { maxDim: 800 });
+      setAvatarPrev(dataUrl);
+      setAvatarB64(dataUrl);
+    } catch (err) {
+      toast.error(err.message || "Could not read that image");
+    }
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
     setIsSaving(true);
     try {
-      await updateProfile({
+      const ok = await updateProfile({
         fullName:   fullName.trim() !== authUser?.fullName ? fullName.trim() : undefined,
         bio:        bio.trim() !== (authUser?.bio || "") ? bio.trim() : undefined,
         profilePic: avatarB64 || undefined,
       });
-      onClose();
+      if (ok) onClose();
     } finally {
       setIsSaving(false);
     }

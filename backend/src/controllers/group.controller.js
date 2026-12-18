@@ -1,4 +1,4 @@
-import cloudinary from "../lib/cloudinary.js";
+import { uploadImage, respondIfUploadError } from "../lib/uploadImage.js";
 import Group from "../models/Group.js";
 import Message from "../models/Message.js";
 import User from "../models/User.js";
@@ -27,8 +27,7 @@ export const createGroup = async (req, res) => {
 
     let avatarUrl = "";
     if (avatar) {
-      const upload = await cloudinary.uploader.upload(avatar, { folder: "group_avatars" });
-      avatarUrl = upload.secure_url;
+      avatarUrl = await uploadImage(avatar, { folder: "group_avatars" });
     }
 
     const group = await Group.create({
@@ -56,6 +55,7 @@ export const createGroup = async (req, res) => {
 
     res.status(201).json(populated);
   } catch (error) {
+    if (respondIfUploadError(error, res)) return;
     console.error("Error in createGroup:", error.message);
     res.status(500).json({ error: "Internal server error" });
   }
@@ -159,8 +159,7 @@ export const updateGroup = async (req, res) => {
     if (name && name.trim()) updates.name = name.trim();
     if (description !== undefined) updates.description = description.trim();
     if (avatar) {
-      const upload = await cloudinary.uploader.upload(avatar, { folder: "group_avatars" });
-      updates.avatar = upload.secure_url;
+      updates.avatar = await uploadImage(avatar, { folder: "group_avatars" });
     }
 
     const updated = await Group.findByIdAndUpdate(groupId, updates, { new: true }).populate(
@@ -172,6 +171,7 @@ export const updateGroup = async (req, res) => {
 
     res.status(200).json(updated);
   } catch (error) {
+    if (respondIfUploadError(error, res)) return;
     console.error("Error in updateGroup:", error.message);
     res.status(500).json({ error: "Internal server error" });
   }
@@ -296,8 +296,7 @@ export const sendGroupMessage = async (req, res) => {
 
     let imageUrl;
     if (image) {
-      const upload = await cloudinary.uploader.upload(image);
-      imageUrl = upload.secure_url;
+      imageUrl = await uploadImage(image);
     }
 
     const message = await Message.create({
@@ -328,6 +327,7 @@ export const sendGroupMessage = async (req, res) => {
 
     res.status(201).json(populated);
   } catch (error) {
+    if (respondIfUploadError(error, res)) return;
     console.error("Error in sendGroupMessage:", error.message);
     res.status(500).json({ error: "Internal server error" });
   }

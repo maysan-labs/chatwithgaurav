@@ -3,6 +3,7 @@ import useKeyboardSound from "../hooks/useKeyboardSound";
 import { useChatStore } from "../store/useChatStore";
 import { useAuthStore } from "../store/useAuthStore";
 import toast from "react-hot-toast";
+import { fileToImageDataUrl } from "../lib/image";
 import { 
   Image, 
   Send, 
@@ -116,16 +117,14 @@ const MessageInput = forwardRef(function MessageInput(props, ref) {
     }
   };
 
-  const handleImageChange = (e) => {
+  const handleImageChange = async (e) => {
     const file = e.target.files[0];
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please select an image file");
-      return;
+    if (!file) return;
+    try {
+      setImagePreview(await fileToImageDataUrl(file));
+    } catch (err) {
+      toast.error(err.message || "Could not read that image");
     }
-
-    const reader = new FileReader();
-    reader.onloadend = () => setImagePreview(reader.result);
-    reader.readAsDataURL(file);
   };
 
   const removeImage = () => {

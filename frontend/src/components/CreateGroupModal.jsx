@@ -3,6 +3,8 @@ import { X, Camera, Search, Check, Users, Loader2 } from "lucide-react";
 import { useGroupStore } from "../store/useGroupStore";
 import { useChatStore } from "../store/useChatStore";
 import { useAuthStore } from "../store/useAuthStore";
+import { fileToImageDataUrl } from "../lib/image";
+import toast from "react-hot-toast";
 
 export default function CreateGroupModal({ onClose }) {
   const [name, setName] = useState("");
@@ -35,15 +37,16 @@ export default function CreateGroupModal({ onClose }) {
     );
   };
 
-  const handleAvatar = (e) => {
+  const handleAvatar = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setAvatarPreview(reader.result);
-      setAvatarBase64(reader.result);
-    };
-    reader.readAsDataURL(file);
+    try {
+      const dataUrl = await fileToImageDataUrl(file, { maxDim: 400 });
+      setAvatarPreview(dataUrl);
+      setAvatarBase64(dataUrl);
+    } catch (err) {
+      toast.error(err.message || "Could not read that image");
+    }
   };
 
   const handleSubmit = async (e) => {

@@ -6,6 +6,8 @@ import {
   Paperclip, Smile, Mic, Send, X, Edit2, Reply, Zap, Loader2,
 } from "lucide-react";
 import { useChatStore } from "../store/useChatStore";
+import { fileToImageDataUrl } from "../lib/image";
+import toast from "react-hot-toast";
 import { useAuthStore } from "../store/useAuthStore";
 import EmojiPicker from "./EmojiPicker";
 
@@ -99,12 +101,16 @@ const MessageComposer = forwardRef(function MessageComposer(_, ref) {
     if (e.key === "Escape") { setReplyingTo(null); setEditingMessage(null); setText(""); }
   };
 
-  const handleFile = (e) => {
+  const handleFile = async (e) => {
     const file = e.target.files[0];
-    if (!file?.type.startsWith("image/")) return;
-    const reader = new FileReader();
-    reader.onloadend = () => { setImagePreview(reader.result); setImageB64(reader.result); };
-    reader.readAsDataURL(file);
+    if (!file) return;
+    try {
+      const dataUrl = await fileToImageDataUrl(file);
+      setImagePreview(dataUrl);
+      setImageB64(dataUrl);
+    } catch (err) {
+      toast.error(err.message || "Could not read that image");
+    }
   };
 
   const applyCommand = (cmd) => { setText(cmd + " "); setShowCommands(false); textareaRef.current?.focus(); };
