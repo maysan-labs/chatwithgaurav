@@ -65,6 +65,36 @@ Runtime secrets live in the **Dokploy env block** for the `chatwithgaurav` compo
 All applied secrets are in the Dokploy env block, mirrored at `/opt/data/state/chatwithgaurav/env`
 (0600) and in the Maysan OS vault (Cloudinary, Resend, Arcjet rows added; verify: 3/3 match).
 
+## Image uploads (added 2026-12-18)
+
+- Backend: one helper `backend/src/lib/uploadImage.js` (`uploadImage` + `respondIfUploadError`) is the
+  only path to Cloudinary — profile pic, chat image, group avatar, group message. It rejects non-image
+  data URLs (400) and images over 8 MB decoded (413 "That image is too large…", Cloudinary's own cap is
+  10 MB) and maps provider errors to 400/413/502 with a message the UI shows, never a bare 500.
+- Frontend: `frontend/src/lib/image.js` `fileToImageDataUrl(file)` runs before every upload input
+  (profile photo, chat image, group avatar). It decodes the picked file, scales the longest side to
+  ≤1280 px (400 px for group avatars), and re-encodes it as JPEG — a 9 MB 3000×3000 test photo became a
+  ~362 KB image (483 KB data URL) and uploaded in about 8 s including preview render. HEIC works on iOS; a format the browser cannot decode gets
+  "That image could not be read. Please use a JPG or PNG photo." instead of a silent failure.
+- `server.js` answers body-parser failures (payload over 50 MB, bad JSON) in JSON: 413 "That file is too
+  large…" / 400 "Invalid request body.".
+- `EditProfileModal` stays open on a failed save (`updateProfile` now returns true/false).
+- Verified live: UI avatar upload with a 23 KB JPG and a 9 MB 3000×3000 photo succeeded; direct API
+  uploads returned 413 for a 9 MB raw base64 image, 400 for a non-image data URL and 400 for junk.
+  Test users and their Cloudinary assets were deleted afterwards.
+
+## Boot log notes
+
+- The `MONGOOSE Duplicate schema index on {"email":1}` warning is fixed — the redundant
+  `userSchema.index({ email: 1 })` was removed (`unique: true` on the field already creates the index).
+- `✦Aj WARN Client IP address is missing` / `Failed to build fingerprint` lines come only from requests
+  that originate on this host (QA scripts, curl through Traefik), whose `X-Forwarded-For` carries a
+  private IP. Real visitors arrive with a public IP in `X-Forwarded-For`, which the Arcjet Node adapter
+  picks up; the middleware fails open either way. Not an error.
+- GitHub pull requests opened from this fork show a red **Vercel** check: it is Gaurav's Vercel team
+  asking a member to authorise the GitHub app. This site deploys through Dokploy, not Vercel, so the
+  check is noise — PR #12 was closed as superseded (its commit was already on main).
+
 ## Health and verification
 
 - `GET /api/health` → `{"status":"ok","db":true,"builtAt":"<image build time>","gitSha":…}`; returns 503
@@ -86,6 +116,5 @@ All applied secrets are in the Dokploy env block, mirrored at `/opt/data/state/c
 ## Known gaps
 
 - No admin/seed account — anyone can sign up at `/signup`; there is no email verification or invite gate.
-- Image uploads and welcome emails are off until Cloudinary/Resend keys are supplied.
 - No `GIT_SHA` is pinned on manual deploys; pass `GIT_SHA` through the Dokploy env block or deploy via
   `deploy_compose.py` if the commit identity is needed in `/api/health`.
